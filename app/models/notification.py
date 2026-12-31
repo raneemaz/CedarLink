@@ -3,10 +3,15 @@ from datetime import datetime, timezone
 from app.extensions import db
 
 
+def _utc_now_naive():
+    """Naive UTC, matching this model's ``DateTime`` columns (never ``datetime.utcnow()``)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def _utc_isoformat(value):
     """Serialize a stored datetime as an explicit-UTC ISO 8601 string.
 
-    ``created_at`` / ``read_at`` are written with ``datetime.utcnow`` and are
+    ``created_at`` / ``read_at`` are written with ``_utc_now_naive`` and are
     therefore naive values that represent UTC. Emitting them without a timezone
     designator makes browsers parse them as *local* time; annotating them as
     UTC (``...+00:00``) makes ``new Date(...)`` unambiguous.
@@ -75,7 +80,7 @@ class Notification(db.Model):
     created_at = db.Column(
         db.DateTime,
         nullable=False,
-        default=datetime.utcnow,
+        default=_utc_now_naive,
     )
 
     user = db.relationship(

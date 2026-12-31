@@ -7,7 +7,7 @@ event-specific helpers routes call, always AFTER their own business commit, via
 ``_emit`` which isolates any failure from the caller.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import current_app
 
@@ -68,7 +68,7 @@ def apply_preference_updates(prefs, data):
 
             setattr(prefs, key, data[key])
 
-    prefs.updated_at = datetime.utcnow()
+    prefs.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
     return True, None
 

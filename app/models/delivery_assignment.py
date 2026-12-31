@@ -1,5 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from app.extensions import db
+
+
+def _utc_now_naive():
+    """Naive UTC, matching this model's ``DateTime`` columns (never ``datetime.utcnow()``)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class DeliveryAssignment(db.Model):
@@ -36,7 +41,7 @@ class DeliveryAssignment(db.Model):
     assigned_at = db.Column(
         db.DateTime,
         nullable=False,
-        default=datetime.utcnow
+        default=_utc_now_naive
     )
 
     delivered_at = db.Column(

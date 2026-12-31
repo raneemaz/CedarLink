@@ -6,7 +6,7 @@ is anonymized in place and only the user's private data is purged.
 """
 
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import current_app
 from werkzeug.security import generate_password_hash
@@ -180,7 +180,7 @@ def delete_account(user):
         user.two_factor_method = None
         user.two_factor_totp_secret = None
         user.is_active = False
-        user.deleted_at = datetime.utcnow()
+        user.deleted_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
         db.session.commit()
         current_app.logger.info(
