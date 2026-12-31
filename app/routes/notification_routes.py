@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
@@ -107,7 +107,7 @@ def mark_all_read():
         Notification.query.filter_by(user_id=user_id, is_read=False).update(
             {
                 "is_read": True,
-                "read_at": datetime.utcnow(),
+                "read_at": datetime.now(timezone.utc).replace(tzinfo=None),
             }
         )
     )
@@ -131,7 +131,7 @@ def mark_read(notification_id):
 
     if not notification.is_read:
         notification.is_read = True
-        notification.read_at = datetime.utcnow()
+        notification.read_at = datetime.now(timezone.utc).replace(tzinfo=None)
         db.session.commit()
 
     return (

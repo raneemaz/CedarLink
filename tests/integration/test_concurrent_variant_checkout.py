@@ -55,17 +55,23 @@ def _run_concurrent_checkouts(app, monkeypatch, buyers):
 
     monkeypatch.setattr(order_service, "price_cart", synced_price_cart)
 
-    def token(user):
+    def token(user_id, role):
         with app.app_context():
             raw = create_access_token(
-                identity=str(user.id),
-                additional_claims={"role": user.role},
+                identity=str(user_id),
+                additional_claims={"role": role},
             )
         return {"Authorization": f"Bearer {raw}"}
 
     results = {}
 
-    def do_checkout(name, user):
+    # Resolve identity in the main thread before any worker thread starts.
+    # See test_concurrent_checkout.py (CL-06) for the same fix and the
+    # reasoning: touching a SQLAlchemy instance's attributes from a worker
+    # thread can race the ORM's lazy-load machinery on some Python builds.
+    identities = [(name, user.id, user.role) for name, user in buyers]
+
+    def do_checkout(name, user_id, role):
         resp = app.test_client().post(
             "/api/orders",
             json={
@@ -73,13 +79,13 @@ def _run_concurrent_checkouts(app, monkeypatch, buyers):
                 "delivery_city": "Beirut",
                 "payment_method": "cash_on_delivery",
             },
-            headers=token(user),
+            headers=token(user_id, role),
         )
         results[name] = resp.status_code
 
     threads = [
-        threading.Thread(target=do_checkout, args=(name, user))
-        for name, user in buyers
+        threading.Thread(target=do_checkout, args=(name, user_id, role))
+        for name, user_id, role in identities
     ]
     for thread in threads:
         thread.start()

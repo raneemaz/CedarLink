@@ -93,6 +93,16 @@ class Config:
     ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
     MAX_IMAGES_PER_PRODUCT = 5
 
+    # Portfolio demo mode (see app/services/demo_mode.py). Off unless the
+    # environment explicitly turns it on — including in production, where
+    # it is what lets a single public, seeded deployment serve as a demo
+    # without exposing real registration, payments or account changes.
+    DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+    DEMO_RESET_HOURS = int(os.getenv("DEMO_RESET_HOURS", "24"))
+    DEMO_REPO_URL = os.getenv(
+        "DEMO_REPO_URL", "https://github.com/raneemaz/CedarLink"
+    )
+
     @classmethod
     def validate(cls):
         """Hook for environment-specific config guards. No-op by default."""

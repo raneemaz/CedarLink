@@ -128,9 +128,17 @@ _IMAGE_COLORS = (
 
 
 def _refuse_in_production():
-    if os.getenv("FLASK_CONFIG", "").strip().lower() == "production":
+    # The portfolio demo deployment is production (ProdConfig, real-looking
+    # secrets) that seeds and reseeds itself on purpose — see
+    # app/services/demo_mode.py and app/services/demo_reset.py. Everywhere
+    # else, seeding a production database by hand stays refused.
+    production = os.getenv("FLASK_CONFIG", "").strip().lower() == "production"
+    demo_mode = os.getenv("DEMO_MODE", "").strip().lower() == "true"
+
+    if production and not demo_mode:
         raise click.ClickException(
-            "`flask seed` is disabled when FLASK_CONFIG=production."
+            "`flask seed` is disabled when FLASK_CONFIG=production "
+            "(unless DEMO_MODE=true)."
         )
 
 
@@ -1004,23 +1012,17 @@ def _seed_notifications(customers):
         )
 
 
-@click.command("seed")
-@click.option(
-    "--reset",
-    is_flag=True,
-    help="Empty the demo tables first. Use this to return a half-finished "
-         "screenshot session to a known state.",
-)
-@with_appcontext
-def seed(reset):
+def run_seed(reset=False):
     """Populate the database with a realistic demo marketplace.
 
-    Re-runnable: plain `flask seed` fills in whatever is missing, and
-    `flask seed --reset` clears the demo tables and rebuilds from scratch.
-    Refuses to run when FLASK_CONFIG=production.
-    """
-    _refuse_in_production()
+    The actual body of `flask seed` (below), pulled out into a plain
+    function so it can also be called from inside a running app — namely
+    the demo-mode daily reset (app/services/demo_reset.py), which already
+    holds an app context and cannot invoke a Click command directly.
 
+    Re-runnable: a plain call fills in whatever is missing, and
+    ``reset=True`` clears the demo tables and rebuilds from scratch.
+    """
     if reset:
         _reset_demo_data()
         click.echo("Demo tables emptied.")
@@ -1112,6 +1114,25 @@ def _report(stores, products, customers, coupons):
     )
     click.echo("default) the code is printed to the Flask server console.")
     click.echo("=" * 68)
+
+
+@click.command("seed")
+@click.option(
+    "--reset",
+    is_flag=True,
+    help="Empty the demo tables first. Use this to return a half-finished "
+         "screenshot session to a known state.",
+)
+@with_appcontext
+def seed(reset):
+    """Populate the database with a realistic demo marketplace.
+
+    Re-runnable: plain `flask seed` fills in whatever is missing, and
+    `flask seed --reset` clears the demo tables and rebuilds from scratch.
+    Refuses to run when FLASK_CONFIG=production, unless DEMO_MODE=true.
+    """
+    _refuse_in_production()
+    run_seed(reset)
 
 
 def register_cli(app):

@@ -9,6 +9,7 @@ from app.services.account_service import (
     deactivate_account,
     delete_account,
 )
+from app.services.demo_mode import demo_guard
 from app.services.two_factor_service import (
     TwoFactorError,
     verify_security_challenge,
@@ -65,7 +66,7 @@ def get_user(user_id):
     if current_user_id != user_id and current_role != "admin":
         return jsonify({"message": "Access denied"}), 403
 
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
 
     if not user:
         return jsonify({"message": "User not found"}), 404
@@ -104,7 +105,7 @@ def update_user(user_id):
     if current_user_id != user_id:
         return jsonify({"message": "Access denied"}), 403
 
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
 
     if not user:
         return jsonify({"message": "User not found"}), 404
@@ -127,6 +128,11 @@ def update_user(user_id):
 
     # Normalize email exactly like registration
     email = email.strip().lower()
+
+    if email != user.email:
+        guard = demo_guard("Changing your email")
+        if guard:
+            return guard
 
     # Anti-enumeration: returning "Email already exists" here is an
     # existence oracle for any address (authenticated, own account only,
@@ -185,7 +191,7 @@ def update_language(user_id):
     if current_user_id != user_id:
         return jsonify({"message": "Access denied"}), 403
 
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
 
     if not user:
         return jsonify({"message": "User not found"}), 404
@@ -233,7 +239,7 @@ def update_currency(user_id):
     if current_user_id != user_id:
         return jsonify({"message": "Access denied"}), 403
 
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
 
     if not user:
         return jsonify({"message": "User not found"}), 404
@@ -322,7 +328,7 @@ def update_notification_preferences(user_id):
     if current_user_id != user_id:
         return jsonify({"message": "Access denied"}), 403
 
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
 
     if not user:
         return jsonify({"message": "User not found"}), 404
@@ -426,12 +432,16 @@ def update_shopping_preferences(user_id):
 @user_bp.route("/<int:user_id>/deactivate", methods=["POST"])
 @jwt_required()
 def deactivate_user_account(user_id):
+    guard = demo_guard("Deactivating your account")
+    if guard:
+        return guard
+
     current_user_id = int(get_jwt_identity())
 
     if current_user_id != user_id:
         return jsonify({"message": "Access denied"}), 403
 
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
 
     if not user:
         return jsonify({"message": "User not found"}), 404
@@ -454,12 +464,16 @@ def deactivate_user_account(user_id):
 @user_bp.route("/<int:user_id>", methods=["DELETE"])
 @jwt_required()
 def delete_user_account(user_id):
+    guard = demo_guard("Deleting your account")
+    if guard:
+        return guard
+
     current_user_id = int(get_jwt_identity())
 
     if current_user_id != user_id:
         return jsonify({"message": "Access denied"}), 403
 
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
 
     if not user:
         return jsonify({"message": "User not found"}), 404
@@ -493,13 +507,17 @@ def delete_user_account(user_id):
 @user_bp.route("/<int:user_id>/password", methods=["PUT"])
 @jwt_required()
 def change_password(user_id):
+    guard = demo_guard("Changing your password")
+    if guard:
+        return guard
+
     current_user_id = int(get_jwt_identity())
 
     # Users can only change their own password
     if current_user_id != user_id:
         return jsonify({"message": "Access denied"}), 403
 
-    user = User.query.get(user_id)
+    user = db.session.get(User, user_id)
 
     if not user:
         return jsonify({"message": "User not found"}), 404

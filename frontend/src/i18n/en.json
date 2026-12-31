@@ -348,6 +348,17 @@
     "reactivatedFallback": "Your account has been reactivated.",
     "reactivateError": "Could not reactivate your account."
   },
+  "demo": {
+    "loginTitle": "Portfolio demo: try an account",
+    "useAccount": "Use this account",
+    "useAccountAria": "Fill in the {{role}} demo account",
+    "badgeTitle": "Portfolio demo",
+    "badgeBody": "· data resets every 24 hours",
+    "badgeRepoLink": "Code on GitHub",
+    "badgeDismiss": "Hide this note",
+    "registerBlocked": "Registration is turned off in this portfolio demo. Use one of the demo accounts on the",
+    "loginPageLink": "login page"
+  },
   "register": {
     "createAccount": "Create your account",
     "whatBrings": "What brings you to CedarLink?",

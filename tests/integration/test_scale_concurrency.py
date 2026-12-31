@@ -21,7 +21,7 @@ is global, so it also covers the engine this module builds.
 """
 
 import threading
-from datetime import datetime, time as dtime, timedelta
+from datetime import datetime, time as dtime, timedelta, timezone
 
 import pyotp
 import pytest
@@ -333,7 +333,7 @@ def test_50_verifications_of_one_totp_code_admit_exactly_one(scale_app, monkeypa
                 token_hash=two_factor_service._token_hash(raw),
                 purpose=SECURITY_PURPOSE,
                 method=TOTP_METHOD,
-                expires_at=datetime.utcnow() + timedelta(minutes=10),
+                expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=10),
             )
         )
     _db.session.commit()
@@ -531,7 +531,7 @@ def test_50_wrong_codes_are_all_counted(scale_app, monkeypatch):
             purpose=two_factor_service.REGISTRATION_PURPOSE,
             method="email",
             code_hash=generate_password_hash("000000", method=_FAST_HASH),
-            expires_at=datetime.utcnow() + timedelta(minutes=10),
+            expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=10),
             send_count=1,
         )
     )
@@ -574,9 +574,9 @@ def _resend_challenge(uid, raw, send_count=1, last_sent_ago=timedelta(hours=1)):
             purpose=two_factor_service.REGISTRATION_PURPOSE,
             method="email",
             code_hash=generate_password_hash("000000", method=_FAST_HASH),
-            expires_at=datetime.utcnow() + timedelta(minutes=10),
+            expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=10),
             send_count=send_count,
-            last_sent_at=datetime.utcnow() - last_sent_ago,
+            last_sent_at=datetime.now(timezone.utc).replace(tzinfo=None) - last_sent_ago,
         )
     )
     _db.session.commit()

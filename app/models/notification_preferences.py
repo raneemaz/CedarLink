@@ -1,6 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.extensions import db
+
+
+def _utc_now_naive():
+    """Naive UTC, matching this model's ``DateTime`` columns (never ``datetime.utcnow()``)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class NotificationPreferences(db.Model):
@@ -47,14 +52,14 @@ class NotificationPreferences(db.Model):
 
     created_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
+        default=_utc_now_naive,
         nullable=False,
     )
 
     updated_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=_utc_now_naive,
+        onupdate=_utc_now_naive,
         nullable=False,
     )
 

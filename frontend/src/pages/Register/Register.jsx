@@ -7,10 +7,12 @@ import Card from "../../components/common/Card/Card";
 import Input from "../../components/common/Input/Input";
 import Button from "../../components/common/Button/Button";
 import api from "../../services/api";
+import { useDemoMode } from "../../context/DemoModeContext";
 
 function Register() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { demoMode } = useDemoMode();
 
   const [role, setRole] = useState("customer");
   const [firstName, setFirstName] = useState("");
@@ -103,6 +105,16 @@ function Register() {
         <p className="text-center text-ink-muted mt-2 mb-8">
           {t("register.createAccount")}
         </p>
+
+        {demoMode && (
+          <p className="mb-6 rounded-control border border-line bg-info-subtle px-4 py-3 text-center text-small text-info">
+            {t("demo.registerBlocked")}{" "}
+            <Link to="/login" className="font-semibold underline hover:no-underline">
+              {t("demo.loginPageLink")}
+            </Link>
+            .
+          </p>
+        )}
 
         {/* Account type — the first decision a new user makes */}
         <div className="mb-6">
@@ -249,7 +261,7 @@ function Register() {
         <Button
           className="mt-3 w-full cursor-pointer"
           onClick={handleRegister}
-          disabled={loading}
+          disabled={loading || demoMode}
         >
           {loading ? t("register.creating") : t("register.submit")}
         </Button>

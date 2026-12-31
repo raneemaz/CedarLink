@@ -8,6 +8,7 @@ from flask_jwt_extended import (
     get_jwt_identity
 )
 
+from app.services.demo_mode import demo_guard
 from app.utils.file_utils import (
     allowed_file,
     save_image,
@@ -30,10 +31,14 @@ def serve_product_image(filename):
 @product_image_bp.route("/products/<int:product_id>/images", methods=["POST"])
 @jwt_required()
 def add_image(product_id):
+    guard = demo_guard("Uploading product images")
+    if guard:
+        return guard
+
     claims = get_jwt()
     user_id = int(get_jwt_identity())
 
-    product = Product.query.get(product_id)
+    product = db.session.get(Product, product_id)
 
     if product is None or product.deleted_at is not None:
         return jsonify({
@@ -117,7 +122,7 @@ def delete_image(product_id, image_id):
     claims = get_jwt()
     user_id = int(get_jwt_identity())
 
-    product = Product.query.get(product_id)
+    product = db.session.get(Product, product_id)
 
     if product is None:
         return jsonify({

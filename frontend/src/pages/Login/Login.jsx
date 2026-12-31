@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { useDemoMode } from "../../context/DemoModeContext";
 
 function Login() {
   const { t } = useTranslation();
@@ -28,6 +29,7 @@ function Login() {
 
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { demoMode, demoAccounts } = useDemoMode();
 
   const redirectUser = (user) => {
     if (!user) {
@@ -44,8 +46,11 @@ function Login() {
     }
   };
 
-  const handleLogin = async () => {
-    if (!email || !password) {
+  const handleLogin = async (overrideEmail, overridePassword) => {
+    const loginEmail = overrideEmail ?? email;
+    const loginPassword = overridePassword ?? password;
+
+    if (!loginEmail || !loginPassword) {
       toast.error(t("login.errEnterBoth"));
       return;
     }
@@ -55,8 +60,8 @@ function Login() {
       setDeactivated(false);
 
       const response = await api.post("/auth/login", {
-        email,
-        password,
+        email: loginEmail,
+        password: loginPassword,
       });
 
       if (response.data.verification_required) {
@@ -98,6 +103,12 @@ function Login() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDemoLogin = (account) => {
+    setEmail(account.email);
+    setPassword(account.password);
+    handleLogin(account.email, account.password);
   };
 
   const handleReactivate = async () => {
@@ -317,7 +328,7 @@ function Login() {
 
         <Button
           className="w-full cursor-pointer mt-2"
-          onClick={handleLogin}
+          onClick={() => handleLogin()}
           disabled={loading || reactivating}
         >
           {loading ? t("login.loggingIn") : t("login.button")}
@@ -331,6 +342,42 @@ function Login() {
             {t("login.forgotPassword")}
           </Link>
         </p>
+
+        {demoMode && demoAccounts.length > 0 && (
+          <div className="mt-6 rounded-control border border-line bg-paper-sunken p-4">
+            <p className="text-center text-small font-semibold text-ink-secondary">
+              {t("demo.loginTitle")}
+            </p>
+
+            <div className="mt-3 flex flex-col gap-2">
+              {demoAccounts.map((account) => (
+                <button
+                  key={account.email}
+                  type="button"
+                  onClick={() => handleDemoLogin(account)}
+                  disabled={loading}
+                  aria-label={t("demo.useAccountAria", {
+                    role: account.label,
+                  })}
+                  className="flex items-center justify-between gap-3 rounded-control border border-line bg-paper-raised px-4 py-2.5 text-start transition hover:border-cedar disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <span>
+                    <span className="block text-small font-semibold text-ink">
+                      {account.label}
+                    </span>
+                    <span className="block text-small text-ink-muted">
+                      {account.about}
+                    </span>
+                  </span>
+
+                  <span className="shrink-0 rounded-pill bg-cedar px-3 py-1.5 text-small font-semibold text-on-cedar">
+                    {t("demo.useAccount")}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {deactivated && (
           <div className="mt-4 rounded-control border border-warning-border bg-warning-subtle p-4 text-small">

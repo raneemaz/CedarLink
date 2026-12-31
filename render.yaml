@@ -1,0 +1,37 @@
+# Render Blueprint for the public portfolio demo. See
+# docs/decisions/0037-portfolio-demo-mode.md and README.md's "Live demo".
+#
+# One free web service, built from the Dockerfile at the repo root: Flask
+# serves the API and the built React app together (app/__init__.py), so
+# there is nothing else to deploy or to wire CORS_ORIGINS to.
+services:
+  - type: web
+    name: cedarlink-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: FLASK_CONFIG
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_RESET_HOURS
+        value: "24"
+      - key: MAIL_SUPPRESS_SEND
+        value: "true"
+      # SQLite on the service's own (ephemeral) disk. That is a feature
+      # here, not a gap: a redeploy or restart losing the data is exactly
+      # what "resets daily" means, and app/services/demo_reset.py covers
+      # the case where the service keeps running past 24h without one.
+      - key: DATABASE_URL
+        value: sqlite:///cedarlink.db
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Only needs to be non-empty for ProdConfig.validate() to start the
+      # app — the one thing it decrypts (a TOTP secret) is unreachable
+      # here, since demo mode blocks 2FA setup entirely. Render's generated
+      # value is not a valid Fernet key; that is fine for the same reason.
+      - key: TWO_FACTOR_ENCRYPTION_KEY
+        generateValue: true

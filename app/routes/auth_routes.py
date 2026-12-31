@@ -14,6 +14,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from app.extensions import db, limiter
 from app.models import User
 from app.services.account_service import reactivate_account
+from app.services.demo_mode import demo_guard, is_demo_account, is_demo_mode
 from app.services.token_service import (
     revoke_current_token,
     revoke_refresh_token,
@@ -83,6 +84,10 @@ def error_response(error):
 @limiter.limit(REGISTER_IP_LIMIT)
 @limiter.limit(REGISTER_ACCOUNT_LIMIT, key_func=_account_key)
 def register():
+    guard = demo_guard("Registration")
+    if guard:
+        return guard
+
     data = request.get_json() or {}
 
     first_name = data.get("first_name")
@@ -309,6 +314,10 @@ PASSWORD_RESET_REQUEST_MESSAGE = (
 @limiter.limit(PASSWORD_RESET_IP_LIMIT)
 @limiter.limit(PASSWORD_RESET_ACCOUNT_LIMIT, key_func=_account_key)
 def password_reset_request():
+    guard = demo_guard("Password reset")
+    if guard:
+        return guard
+
     data = request.get_json() or {}
 
     email = data.get("email")
@@ -329,6 +338,10 @@ def password_reset_request():
 
 @auth_bp.route("/password-reset/confirm", methods=["POST"])
 def password_reset_confirm():
+    guard = demo_guard("Password reset")
+    if guard:
+        return guard
+
     data = request.get_json() or {}
 
     try:
@@ -402,6 +415,13 @@ def login():
             ),
             "account_deactivated": True
         }), 403
+
+    # The three highlighted demo accounts (see app/services/demo_mode.py)
+    # skip the emailed code entirely while DEMO_MODE is on — the "Use this
+    # account" button on the login page is meant to be one click. Every
+    # other seeded account still goes through the normal challenge.
+    if is_demo_mode() and is_demo_account(user.email):
+        return jsonify(issue_auth_tokens(user)), 200
 
     try:
         challenge = create_login_challenge(user)

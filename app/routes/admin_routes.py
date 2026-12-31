@@ -9,6 +9,7 @@ from app.models.user import User
 from app.models.store import Store
 from app.models.product import Product
 from app.models.order import Order
+from app.services.demo_mode import demo_guard
 from app.services.token_service import revoke_all_tokens
 
 
@@ -63,6 +64,10 @@ def get_all_users():
 @jwt_required()
 def suspend_user(user_id):
     guard = _admin_guard()
+    if guard:
+        return guard
+
+    guard = demo_guard("Suspending accounts")
     if guard:
         return guard
 
@@ -205,6 +210,10 @@ def reject_store(store_id):
 @jwt_required()
 def delete_store(store_id):
     guard = _admin_guard()
+    if guard:
+        return guard
+
+    guard = demo_guard("Removing stores")
     if guard:
         return guard
 
