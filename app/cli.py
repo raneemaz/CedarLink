@@ -6,6 +6,8 @@ through a public HTTP endpoint (e.g. creating an administrator).
 """
 
 import os
+import re
+import urllib.request
 import uuid
 
 import click
@@ -13,7 +15,7 @@ from flask import current_app
 from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
 
-from app import seed_data
+from app import seed_data, seed_images
 from app.extensions import db
 from app.models import (
     Address,
@@ -31,6 +33,7 @@ from app.models import (
     StoreHours,
     User,
 )
+from app.utils.safe_http import safe_urlopen
 
 VALID_VERIFICATION_METHODS = ("email",)
 MIN_ADMIN_PASSWORD_LENGTH = 8
@@ -218,14 +221,53 @@ def _placeholder_image(text, color):
 
 
 def _save_product_image(product, color):
-    filename = f"{uuid.uuid4().hex}.png"
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
+    filename = _download_demo_photo(product.name_en)
 
-    _placeholder_image(product.name, color).save(path, format="PNG")
+    if filename is None:
+        filename = f"{uuid.uuid4().hex}.png"
+        path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
+        _placeholder_image(product.name, color).save(path, format="PNG")
 
     db.session.add(
         ProductImage(image_url=filename, product_id=product.id)
     )
+
+
+def _download_demo_photo(name_en):
+    """A real photo for ``name_en``, or ``None`` to fall back to the
+    placeholder.
+
+    Saved under a filename derived from the product name rather than a
+    random one, so a later reseed (including the 24h demo reset) finds it
+    already on disk and skips the network call. ``seed_images`` not
+    covering this product, or the download failing for any reason (no
+    network, Commons unreachable, a moved file), both fall back to the
+    generated placeholder rather than breaking the seed.
+    """
+    url = seed_images.PRODUCT_IMAGE_URLS.get(name_en)
+    if url is None:
+        return None
+
+    slug = re.sub(r"[^a-z0-9]+", "-", name_en.lower()).strip("-")
+    filename = f"demo-{slug}.jpg"
+    path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
+
+    if os.path.exists(path):
+        return filename
+
+    try:
+        request = urllib.request.Request(
+            url, headers={"User-Agent": "CedarLink/1.0"}
+        )
+        with safe_urlopen(request, timeout=10) as response:
+            data = response.read()
+    except Exception:
+        return None
+
+    with open(path, "wb") as f:
+        f.write(data)
+
+    return filename
 
 
 # --------------------------------------------------------------------------- #

@@ -1,7 +1,8 @@
 """One guarded wrapper around ``urllib.request.urlopen``.
 
-CedarLink makes exactly one outbound HTTP call — the currency exchange-rate
-lookup — and its URL comes from configuration, never from a request. (The
+CedarLink's outbound HTTP calls — the currency exchange-rate lookup, and
+the demo seed's product-photo download — always use a URL from
+configuration or from ``app/seed_images.py``, never from a request. (The
 Twilio SMS/WhatsApp calls this also guarded were removed with SMS and
 WhatsApp verification in v1.) Even so, a bare
 ``urlopen`` will follow ``file://``, ``ftp://`` and other schemes if handed
