@@ -352,6 +352,17 @@
     "reactivatedFallback": "تمت إعادة تفعيل حسابك.",
     "reactivateError": "تعذّرت إعادة تفعيل حسابك."
   },
+  "demo": {
+    "loginTitle": "عرض توضيحي: جرّب حسابًا",
+    "useAccount": "استخدم هذا الحساب",
+    "useAccountAria": "تعبئة حساب {{role}} التجريبي",
+    "badgeTitle": "عرض توضيحي",
+    "badgeBody": "· تُعاد تهيئة البيانات كل 24 ساعة",
+    "badgeRepoLink": "الكود على GitHub",
+    "badgeDismiss": "إخفاء هذه الملاحظة",
+    "registerBlocked": "التسجيل معطّل في هذا العرض التوضيحي. استخدم أحد الحسابات التجريبية في صفحة",
+    "loginPageLink": "صفحة تسجيل الدخول"
+  },
   "register": {
     "createAccount": "أنشئ حسابك",
     "whatBrings": "ما الذي أتى بك إلى CedarLink؟",

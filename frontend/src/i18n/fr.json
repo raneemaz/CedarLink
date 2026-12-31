@@ -348,6 +348,17 @@
     "reactivatedFallback": "Votre compte a été réactivé.",
     "reactivateError": "Impossible de réactiver votre compte."
   },
+  "demo": {
+    "loginTitle": "Démo portfolio : essayez un compte",
+    "useAccount": "Utiliser ce compte",
+    "useAccountAria": "Remplir le compte de démonstration {{role}}",
+    "badgeTitle": "Démo portfolio",
+    "badgeBody": "· les données sont réinitialisées toutes les 24 heures",
+    "badgeRepoLink": "Code sur GitHub",
+    "badgeDismiss": "Masquer cette note",
+    "registerBlocked": "L'inscription est désactivée dans cette démo portfolio. Utilisez l'un des comptes de démonstration sur la page de",
+    "loginPageLink": "page de connexion"
+  },
   "register": {
     "createAccount": "Créez votre compte",
     "whatBrings": "Qu'est-ce qui vous amène sur CedarLink ?",

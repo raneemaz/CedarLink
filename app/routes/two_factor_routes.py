@@ -4,6 +4,7 @@ from werkzeug.security import check_password_hash
 
 from app.extensions import db
 from app.models import User
+from app.services.demo_mode import demo_guard
 from app.services.two_factor_service import (
     SUPPORTED_METHODS,
     TwoFactorError,
@@ -70,6 +71,10 @@ def get_two_factor_status(user_id):
 @two_factor_bp.route("/<int:user_id>/2fa/setup", methods=["POST"])
 @jwt_required()
 def setup_two_factor(user_id):
+    guard = demo_guard("Changing two-factor authentication")
+    if guard:
+        return guard
+
     user = get_current_user(user_id)
 
     if not user:
@@ -165,6 +170,10 @@ def create_two_factor_security_challenge(user_id):
 )
 @jwt_required()
 def disable_user_two_factor(user_id):
+    guard = demo_guard("Changing two-factor authentication")
+    if guard:
+        return guard
+
     user = get_current_user(user_id)
 
     if not user:
@@ -197,6 +206,10 @@ def disable_user_two_factor(user_id):
 )
 @jwt_required()
 def change_two_factor_method(user_id):
+    guard = demo_guard("Changing two-factor authentication")
+    if guard:
+        return guard
+
     user = get_current_user(user_id)
 
     if not user:
